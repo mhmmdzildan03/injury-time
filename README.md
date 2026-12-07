@@ -1,8 +1,8 @@
 # injury-time
 
 [![make.fun · best-soccer-game-20261207-1600](https://make.fun/badge/best-soccer-game-20261207-1600.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
-[![rank](https://make.fun/badge/best-soccer-game-20261207-1600/mhmmdzildan033/injury-time/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
-[![reward](https://make.fun/badge/best-soccer-game-20261207-1600/mhmmdzildan033/injury-time/reward.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+[![rank](https://make.fun/badge/best-soccer-game-20261207-1600/mhmmdzildan03/injury-time/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+[![reward](https://make.fun/badge/best-soccer-game-20261207-1600/mhmmdzildan03/injury-time/reward.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
 
 **INJURY TIME** — a floodlit, side-view soccer final in one last attack. Kampung United, a kampung street team in red, are 0–1 down to the Academy in the cup final. The board says 90+1'. The golden goal wins the cup: dribble past two sliding defenders, pass to your winger, charge the shot, pick your height, and beat a keeper who reads the flight, waits out a real reaction time, and dives. Score before 90+5' and lift the trophy under the fireworks; run out of clock and it's full time.
 
