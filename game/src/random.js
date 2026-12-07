@@ -1,45 +1,21 @@
-// random.js — a tiny seeded RNG so the match, the crowd and every staged
-// screenshot moment are reproducible run after run. Nothing in the game
-// calls Math.random during play; all chance flows through one of these.
-export function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function next() {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+// random.js — a tiny seeded generator so a match is fully deterministic.
+// The whole simulation draws from one stream; two matches fed the same seed
+// and the same inputs replay identically, which the logic tests rely on.
+
+export function createRng(seed) {
+  // A zero state would lock the LCG at zero forever, so fold it to a constant.
+  return { s: (seed >>> 0) || 0x9e3779b9 };
 }
 
-export function range(rng, min, max) {
-  return min + rng() * (max - min);
+export function nextFloat(rng) {
+  rng.s = (Math.imul(rng.s, 1664525) + 1013904223) >>> 0;
+  return rng.s / 4294967296;
+}
+
+export function range(rng, lo, hi) {
+  return lo + (hi - lo) * nextFloat(rng);
 }
 
 export function pick(rng, list) {
-  return list[Math.floor(rng() * list.length)];
-}
-
-// A stable pseudo-random value for an integer id (crowd dots, confetti):
-// the same id always gives the same value, so the stands never shimmer.
-export function hash01(id) {
-  let h = (id * 2654435761) >>> 0;
-  h ^= h >>> 13;
-  h = Math.imul(h, 0x5bd1e995);
-  h ^= h >>> 15;
-  return (h >>> 0) / 4294967296;
-}
-
-export function clamp(v, min, max) {
-  return v < min ? min : v > max ? max : v;
-}
-
-export function lerp(a, b, t) {
-  return a + (b - a) * t;
-}
-
-export function dist(ax, ay, bx, by) {
-  const dx = bx - ax;
-  const dy = by - ay;
-  return Math.sqrt(dx * dx + dy * dy);
+  return list[Math.floor(nextFloat(rng) * list.length) % list.length];
 }

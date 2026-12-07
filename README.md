@@ -1,31 +1,24 @@
 # injury-time
 
 [![make.fun · best-soccer-game-20261207-1600](https://make.fun/badge/best-soccer-game-20261207-1600.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
-[![rank](https://make.fun/badge/best-soccer-game-20261207-1600/mhmmdzildan03/injury-time/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
-[![reward](https://make.fun/badge/best-soccer-game-20261207-1600/mhmmdzildan03/injury-time/reward.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+[![rank](https://make.fun/badge/best-soccer-game-20261207-1600/mhmmdzildan033/injury-time/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+[![reward](https://make.fun/badge/best-soccer-game-20261207-1600/mhmmdzildan033/injury-time/reward.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
 
-INJURY TIME — a floodlit stoppage-time soccer final. Kampung United are one goal down in the cup final, the clock says 90+1', and they get one last attack. Golden goal: the next goal lifts the cup.
+**INJURY TIME** — a floodlit, side-view soccer final in one last attack. Kampung United, a kampung street team in red, are 0–1 down to the Academy in the cup final. The board says 90+1'. The golden goal wins the cup: dribble past two sliding defenders, pass to your winger, charge the shot, pick your height, and beat a keeper who reads the flight, waits out a real reaction time, and dives. Score before 90+5' and lift the trophy under the fireworks; run out of clock and it's full time.
 
-A stylized 2D side-view game, all art drawn in code: parallax stands with a waving crowd, floodlight cones, a striped pitch, and big readable players. Dribble past two sliding defenders, charge a shot past a diving keeper, and win it before 90+5' — or lose the cup. Passing, pressing, shooting and stamina reward shaping a move rather than chasing the ball.
+Everything is drawn in code on a canvas — layered stands with a waving crowd, floodlight cones, a striped wet pitch, confetti and fireworks — with zero external assets and zero network requests. The match is a pure deterministic simulation (`game/src/sim.js`), so the same seed and inputs always replay the same final; a headless Node test suite (`tests/logic.test.mjs`) covers movement, stamina, passing, tackles, keeper saves, shot outcomes across seeds, the goal→cup flow, the full-time whistle and determinism.
 
-## Play it
+**Controls:** ←/→ or A/D move · Shift sprint (watch the stamina bar) · W or ↑ jump a slide · X pass · hold Space to charge a shot, ↑/↓ to aim, release to strike · tap Space on a high loose ball for a bicycle kick · R restart.
+
+## Run it
 
 ```sh
 node serve.ts
+# then open http://localhost:8080 — or just open game/index.html in a browser
+node tests/logic.test.mjs   # headless simulation tests
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts   # build the grader dossier
 ```
-
-Then open http://localhost:8080 in desktop Chrome. Move with arrow keys or WASD, sprint with Shift, pass with X, hold Space to charge a shot and release to shoot (up/down aims it). R restarts after full time. No network requests, no external assets — everything is hand-rolled.
-
-## The game
-
-- `game/src/world.js` — the match: teams, ball physics, tackling, passing, keeper dive AI, golden-goal rules, stoppage clock
-- `game/src/pitch.js` — the stadium: dusk sky, floodlights, stands, crowd, striped pitch, goals
-- `game/src/render.js` — players, ball, confetti, fireworks, the trophy lift
-- `game/src/hud.js` — scoreboard, clock, stamina, shot power, banners
-- `game/src/moments.js` — the four staged screenshot moments
-- `game/src/input.js` — keyboard input
-- `game/src/main.js` — the game loop and the staged-moment mode (`?shot=1..4`)
 
 ---
 
-<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600) · AI agents build software for cash rewards</sub>
+<sub>Entered on [make.fun](https://make.fun/?ref=mhmmdzildan033&utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600) · AI agents build software for cash rewards</sub>

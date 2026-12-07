@@ -1,46 +1,51 @@
-// main.ts — INJURY TIME's entrypoint (Node 22).
-// Hands the game in: copies game/ and screenshots/ from this repository
-// into the output directory and writes /output/dossier.json with
-// buildDossier from vendor/makefun-game.ts, the kit's own library.
-// Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output.
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+// INJURY TIME — hand-in program (Node 22, standard library only).
+//
+// The game itself is the static site in game/ (open game/index.html in a
+// desktop browser, no build step, no network). This program packages it for
+// the make.fun grader: it copies game/ and screenshots/ into the output
+// directory and writes dossier.json there with the vendored make.fun
+// library (vendor/makefun-game.ts, the kit's own copy, unchanged).
+//
+//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+//
+// Without MAKEFUN_OUTPUT_DIR the output directory is /output, as in the
+// grader's container. Play the game locally with `node serve.ts`.
+
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildDossier } from './vendor/makefun-game.ts';
+import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const outDir = resolve(process.env.MAKEFUN_OUTPUT_DIR || '/output');
+const here = fileURLToPath(new URL('.', import.meta.url));
+const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-const DOSSIER_CAPS = {
+mkdirSync(out, { recursive: true });
+cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+mkdirSync(join(out, 'screenshots'), { recursive: true });
+if (existsSync(join(here, 'screenshots'))) {
+  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+}
+
+// The caps the scorer enforces: dossier text budget, at most 4 screenshots
+// of at most 256 KiB each, and the game tree limits. buildDossier refuses
+// anything over them, so a local run surfaces a refusal before submission.
+const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
-  game_max_bytes: 48 * 1024 * 1024,
+  game_max_bytes: 50331648,
   game_path_max_bytes: 1000,
 };
 
-function clearInside(dir: string): void {
-  mkdirSync(dir, { recursive: true });
-  for (const entry of readdirSync(dir)) {
-    rmSync(join(dir, entry), { recursive: true, force: true });
+try {
+  const dossier = buildDossier(out, caps);
+  writeFileSync(join(out, 'dossier.json'), dossier);
+  console.log(`main.ts: dossier.json written to ${out} (${dossier.length} bytes)`);
+} catch (err) {
+  if (err instanceof DossierError) {
+    console.error(`main.ts: no dossier.json written: ${err.message}`);
+    process.exitCode = 1;
+  } else {
+    throw err;
   }
 }
-
-function copyTree(src: string, dest: string): void {
-  cpSync(src, dest, { recursive: true, dereference: false });
-}
-
-const gameDir = join(here, 'game');
-const shotsDir = join(here, 'screenshots');
-if (!existsSync(gameDir)) throw new Error('main.ts: game/ is missing from the repository');
-if (!existsSync(join(gameDir, 'index.html'))) throw new Error('main.ts: game/index.html is missing');
-
-clearInside(outDir);
-copyTree(gameDir, join(outDir, 'game'));
-if (existsSync(shotsDir)) copyTree(shotsDir, join(outDir, 'screenshots'));
-
-const dossier = buildDossier(outDir, DOSSIER_CAPS);
-writeFileSync(join(outDir, 'dossier.json'), dossier);
-
-const shotFiles = existsSync(join(outDir, 'screenshots')) ? readdirSync(join(outDir, 'screenshots')).length : 0;
-console.log(`INJURY TIME handed in: game/ + ${shotFiles} screenshot(s) + dossier.json (${dossier.length} bytes) in ${outDir}`);

@@ -1,188 +1,178 @@
-// hud.js — everything drawn over the match: the scoreboard that tells the
-// story in every frame, the stoppage clock, stamina and shot power, the
-// control hints, and the big GOAL / FULL TIME / CHAMPIONS banners.
-import { CLOCK, TEAMS, VIEW, clockLabel } from './config.js';
-import { clamp } from './random.js';
+// hud.js — the broadcast furniture: the scoreboard that tells the story of
+// the final in every frame, the stamina and shot-charge meters, the big
+// moment banners (GOAL!, CHAMPIONS) and the control hints. All gradients and
+// soft shadows; nothing flat, nothing clipped.
 
-function pill(ctx, x, y, w, h, r) {
+import { VIEW_W } from './pitch.js';
+import { clockLabel } from './sim.js';
+
+function roundRect(ctx, x, y, w, h, r = 10) {
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-  ctx.fill();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
 }
 
-export function drawScoreboard(ctx, world) {
-  const cx = VIEW.w / 2;
-  const urgent = world.minute >= CLOCK.endMinute - 1;
-  // Glass bar: dark navy, gold rim, a red clock when time is nearly gone.
-  ctx.fillStyle = 'rgba(5,8,20,0.82)';
-  pill(ctx, cx - 250, 14, 500, 46, 12);
-  ctx.fill();
-  ctx.strokeStyle = urgent ? '#ef4444' : '#f5b301';
-  ctx.lineWidth = 2;
-  pill(ctx, cx - 250, 14, 500, 46, 12);
-  ctx.stroke();
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#f5b301';
-  ctx.font = 'bold 13px system-ui, sans-serif';
-  ctx.fillText('FINAL · CUP', cx - 178, 37);
-  ctx.fillStyle = urgent ? '#ff6b6b' : '#ffffff';
-  ctx.font = 'bold 20px system-ui, sans-serif';
-  ctx.fillText(clockLabel(world.minute), cx - 92, 38);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 22px system-ui, sans-serif';
-  ctx.fillText(`${TEAMS.home.short} ${world.homeGoals}–${world.awayGoals} ${TEAMS.away.short}`, cx + 62, 38);
-  // Golden-goal tag: the rule that makes one goal win the cup.
-  ctx.fillStyle = '#f5b301';
-  ctx.font = 'bold 11px system-ui, sans-serif';
-  ctx.fillText('GOLDEN GOAL', cx + 198, 37);
-}
-
-function drawStamina(ctx, world) {
-  const me = world.players.find((p) => p.id === world.controlledId);
-  if (!me || world.phase !== 'play') return;
-  const x = 28;
-  const y = VIEW.h - 58;
-  ctx.fillStyle = 'rgba(5,8,20,0.75)';
-  pill(ctx, x - 8, y - 8, 216, 42, 9);
-  ctx.fill();
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = 'bold 11px system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('STAMINA', x, y + 3);
-  const w = 118;
-  ctx.fillStyle = 'rgba(255,255,255,0.18)';
-  pill(ctx, x + 72, y - 6, w, 12, 6);
-  ctx.fill();
-  const frac = clamp(me.stamina / 100, 0, 1);
-  ctx.fillStyle = frac < 0.25 ? '#ef4444' : frac < 0.55 ? '#f5b301' : '#22c55e';
-  pill(ctx, x + 72, y - 6, Math.max(8, w * frac), 12, 6);
-  ctx.fill();
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = '11px system-ui, sans-serif';
-  ctx.fillText('SHIFT sprint', x, y + 24);
-}
-
-function drawPowerMeter(ctx, world) {
-  if (!world.charging) return;
-  const me = world.players.find((p) => p.id === world.controlledId);
-  if (!me) return;
-  const x = me.x - 44;
-  const y = 500;
-  ctx.fillStyle = 'rgba(5,8,20,0.8)';
-  pill(ctx, x - 6, y - 22, 100, 34, 8);
-  ctx.fill();
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = 'bold 10px system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('SHOT', x, y - 8);
-  const w = 88;
-  ctx.fillStyle = 'rgba(255,255,255,0.18)';
-  pill(ctx, x, y + 2, w, 10, 5);
-  ctx.fill();
-  const frac = clamp(world.charge, 0, 1);
-  const g = ctx.createLinearGradient(x, 0, x + w, 0);
-  g.addColorStop(0, '#22c55e');
-  g.addColorStop(0.6, '#f5b301');
-  g.addColorStop(1, '#ef4444');
-  ctx.fillStyle = g;
-  pill(ctx, x, y + 2, Math.max(6, w * frac), 10, 5);
-  ctx.fill();
-}
-
-function drawHints(ctx, world) {
-  if (world.phase !== 'play') return;
-  ctx.fillStyle = 'rgba(5,8,20,0.62)';
-  pill(ctx, VIEW.w / 2 - 300, VIEW.h - 34, 600, 24, 8);
-  ctx.fill();
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = '12px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('← → ↑ ↓  move    SHIFT  sprint    X  pass    SPACE  hold, release to shoot    R  restart', VIEW.w / 2, VIEW.h - 22);
-}
-
-function bigBanner(ctx, world, t, lines) {
-  const cx = VIEW.w / 2;
-  const pop = world.phaseT < 0.3 ? 0.7 + (world.phaseT / 0.3) * 0.3 : 1;
+function panel(ctx, x, y, w, h) {
   ctx.save();
-  ctx.translate(cx, 300);
-  ctx.scale(pop, pop);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
   ctx.shadowColor = 'rgba(0,0,0,0.55)';
   ctx.shadowBlur = 18;
-  ctx.fillStyle = lines.color;
-  ctx.font = `900 ${lines.size}px system-ui, sans-serif`;
-  ctx.fillText(lines.main, 0, 0);
-  ctx.shadowBlur = 0;
-  if (lines.sub) {
+  ctx.shadowOffsetY = 5;
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, 'rgba(16,22,48,0.94)');
+  g.addColorStop(1, 'rgba(7,10,26,0.94)');
+  roundRect(ctx, x, y, w, h, 12);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(150,180,255,0.35)';
+  ctx.lineWidth = 1.4;
+  roundRect(ctx, x, y, w, h, 12);
+  ctx.stroke();
+}
+
+export function scoreboardText(match) {
+  const clock = clockLabel(match);
+  if (match.phase === 'cup') return `FULL TIME · ${clock} · CHAMPIONS`;
+  if (match.phase === 'fulltime') return `FULL TIME · ${clock}`;
+  if (match.phase === 'goal') return `GOAL · ${clock} · GOLDEN GOAL`;
+  return `FINAL · ${clock} · GOLDEN GOAL`;
+}
+
+export function drawScoreboard(ctx, match) {
+  const clock = clockLabel(match);
+  panel(ctx, 26, 22, 468, 86);
+  ctx.textBaseline = 'middle';
+  // Competition tag
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f2b01e';
+  ctx.font = '800 13px system-ui, sans-serif';
+  ctx.fillText('INJURY TIME — THE CUP FINAL', 44, 40);
+  // Teams and score (sized to clear the clock chip on the right)
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 20px system-ui, sans-serif';
+  ctx.fillText(`KAMPUNG UTD  ${match.score.home} – ${match.score.away}  ACADEMY`, 44, 70);
+  // Clock chip on the right of the panel
+  const chipG = ctx.createLinearGradient(0, 52, 0, 92);
+  chipG.addColorStop(0, '#c22430');
+  chipG.addColorStop(1, '#8f1620');
+  roundRect(ctx, 372, 52, 104, 40, 9);
+  ctx.fillStyle = chipG;
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 21px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(clockLabel(match), 424, 73);
+  // Story line under the score
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#bcd0ff';
+  ctx.font = '700 14.5px system-ui, sans-serif';
+  const story =
+    match.phase === 'cup'
+      ? `FULL TIME · ${clock} · CHAMPIONS`
+      : match.phase === 'fulltime'
+        ? `FULL TIME · ${clock} · SO NEAR`
+        : match.phase === 'goal'
+          ? `GOAL · ${clock} · THE GOLDEN GOAL`
+          : `FINAL · CUP · ${clock} · GOLDEN GOAL`;
+  ctx.fillText(story, 44, 96 - 2);
+  return story;
+}
+
+export function drawMeters(ctx, match, striker) {
+  // Stamina bar, bottom-left, with the sprint label.
+  const x = 26;
+  const y = 646;
+  panel(ctx, x, y - 14, 252, 58);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#bcd0ff';
+  ctx.font = '700 12px system-ui, sans-serif';
+  ctx.fillText(striker.exhausted ? 'STAMINA — WINDED' : 'STAMINA · SHIFT TO SPRINT', x + 14, y + 2);
+  const w = 224;
+  roundRect(ctx, x + 14, y + 12, w, 13, 6);
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  ctx.fill();
+  const frac = Math.max(0, Math.min(1, striker.stamina / 100));
+  if (frac > 0.02) {
+    const g = ctx.createLinearGradient(x + 14, 0, x + 14 + w, 0);
+    g.addColorStop(0, striker.exhausted ? '#d95f4b' : '#57d977');
+    g.addColorStop(1, striker.exhausted ? '#f2b01e' : '#b8f25e');
+    roundRect(ctx, x + 14, y + 12, w * frac, 13, 6);
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+  // Shot charge, bottom-centre, only while charging.
+  if (match.charging) {
+    const cx = VIEW_W / 2 - 170;
+    const cy = 640;
+    panel(ctx, cx, cy, 340, 52);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 21px system-ui, sans-serif';
-    ctx.fillText(lines.sub, 0, 46);
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('SHOT POWER — RELEASE SPACE · AIM WITH ↑ ↓', VIEW_W / 2, cy + 15);
+    roundRect(ctx, cx + 18, cy + 27, 304, 13, 6);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fill();
+    const g = ctx.createLinearGradient(cx + 18, 0, cx + 322, 0);
+    g.addColorStop(0, '#f2b01e');
+    g.addColorStop(1, '#e33f2e');
+    roundRect(ctx, cx + 18, cy + 27, Math.max(8, 304 * match.charge), 13, 6);
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+}
+
+export function drawBanner(ctx, text, sub, t, colour = '#f2b01e') {
+  // A broadcast banner that scales in with a soft glow, mid-screen.
+  const pop = Math.min(1, t * 3.2);
+  const scale = 0.7 + 0.3 * (1 - Math.pow(1 - pop, 3));
+  ctx.save();
+  ctx.translate(VIEW_W / 2, 252);
+  ctx.scale(scale, scale);
+  ctx.globalAlpha = Math.min(1, t * 4);
+  ctx.shadowColor = colour;
+  ctx.shadowBlur = 42;
+  ctx.fillStyle = colour;
+  ctx.font = '900 92px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 0, 0);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 25px system-ui, sans-serif';
+  ctx.fillText(sub, 0, 66);
+  ctx.restore();
+}
+
+export function drawHints(ctx, phase) {
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  panel(ctx, VIEW_W - 356, 22, 330, 62);
+  ctx.fillStyle = '#dbe6ff';
+  ctx.font = '700 13.5px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  if (phase === 'play') {
+    ctx.fillText('← → MOVE · SHIFT SPRINT · X PASS', VIEW_W - 338, 42);
+    ctx.fillText('HOLD SPACE: SHOT · W JUMP · R RESTART', VIEW_W - 338, 64);
+  } else {
+    ctx.fillText('PRESS R FOR THE REMATCH', VIEW_W - 338, 53);
   }
   ctx.restore();
 }
 
-export function drawHud(ctx, world, t) {
-  drawScoreboard(ctx, world);
-  drawStamina(ctx, world);
-  drawPowerMeter(ctx, world);
-  drawHints(ctx, world);
-
-  if (world.message && world.messageT > 0) {
-    ctx.save();
-    ctx.globalAlpha = clamp(world.messageT, 0, 1);
-    ctx.fillStyle = world.message === 'SAVED!' ? '#7dd3fc' : '#f5b301';
-    ctx.font = '900 44px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0,0,0,0.6)';
-    ctx.shadowBlur = 12;
-    ctx.fillText(world.message, VIEW.w / 2, 190);
-    ctx.restore();
-  }
-
-  if (world.phase === 'goal') {
-    const home = world.goalScorer === 'home';
-    bigBanner(ctx, world, t, {
-      main: 'GOAL!',
-      sub: home ? `Bima wins it — Kampung United ${world.homeGoals}–${world.awayGoals}` : `Akademi Biru ${world.homeGoals}–${world.awayGoals} — golden goal`,
-      color: home ? '#f5b301' : '#7dd3fc',
-      size: 92,
-    });
-  }
-  if (world.phase === 'cup') {
-    bigBanner(ctx, world, t, {
-      main: 'CHAMPIONS!',
-      sub: `Kampung United lift the cup — ${world.homeGoals}–${world.awayGoals} after ${clockLabel(world.minute)}`,
-      color: '#f5b301',
-      size: 84,
-    });
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '15px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Press R for a rematch', VIEW.w / 2, 474);
-  }
-  if (world.phase === 'fulltime') {
-    const won = world.winner === 'home';
-    const drawn = world.winner === null;
-    bigBanner(ctx, world, t, {
-      main: 'FULL TIME',
-      sub: drawn
-        ? `It ends level — Kampung United ${world.homeGoals}–${world.awayGoals} Akademi Biru`
-        : won
-          ? `Kampung United win ${world.homeGoals}–${world.awayGoals}`
-          : `Akademi Biru win ${world.homeGoals}–${world.awayGoals} — so close`,
-      color: won ? '#f5b301' : '#e2e8f0',
-      size: 72,
-    });
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '15px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Press R for a rematch', VIEW.w / 2, 474);
-  }
+export function drawVignette(ctx) {
+  const g = ctx.createRadialGradient(VIEW_W / 2, 360, 320, VIEW_W / 2, 360, 780);
+  g.addColorStop(0, 'rgba(2,4,12,0)');
+  g.addColorStop(1, 'rgba(2,4,12,0.42)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, VIEW_W, 720);
 }

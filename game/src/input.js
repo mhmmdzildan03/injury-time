@@ -1,58 +1,60 @@
-// input.js — keyboard state for the match. Arrows or WASD move, Shift
-// sprints, X passes, Space charges and releases the shot, R restarts after
-// the whistle. The shape this module hands the world is plain data, so the
-// logic test can drive the same world with scripted input.
+// input.js — keyboard state -> the sim's per-step input record. Edge events
+// (pass pressed, shot released, restart) are latched until the next step
+// consumes them, so a tap between frames is never lost.
+
 export function createInput() {
-  return {
-    up: false, down: false, left: false, right: false,
-    sprint: false, shootHeld: false,
-    passPressed: false, shootReleased: false, restartPressed: false,
+  const held = new Set();
+  const latched = { pass: false, chargeReleased: false, shootTap: false, jump: false, restart: false };
+  let chargeHeld = false;
+
+  const down = (e) => {
+    const k = e.key;
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(k)) e.preventDefault();
+    if (k === ' ' && !chargeHeld) latched.shootTap = true;
+    if (k === ' ') chargeHeld = true;
+    if ((k === 'x' || k === 'X') && !held.has('pass')) latched.pass = true;
+    if ((k === 'w' || k === 'W' || k === 'ArrowUp') && !held.has('jump')) latched.jump = true;
+    if (k === 'r' || k === 'R') latched.restart = true;
+    held.add(k.length === 1 ? k.toLowerCase() : k);
+    if (k === 'x' || k === 'X') held.add('pass');
+    if (k === 'w' || k === 'W' || k === 'ArrowUp') held.add('jump');
   };
-}
-
-const KEYMAP = {
-  ArrowUp: 'up', KeyW: 'up',
-  ArrowDown: 'down', KeyS: 'down',
-  ArrowLeft: 'left', KeyA: 'left',
-  ArrowRight: 'right', KeyD: 'right',
-  ShiftLeft: 'sprint', ShiftRight: 'sprint',
-  Space: 'shootHeld',
-};
-
-export function attachInput(input, onAction) {
-  function down(e) {
-    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
-    const field = KEYMAP[e.code];
-    if (field) {
-      if (field === 'shootHeld' && !input.shootHeld) input.shootHeld = true;
-      else if (field !== 'shootHeld') input[field] = true;
-      return;
+  const up = (e) => {
+    const k = e.key;
+    held.delete(k.length === 1 ? k.toLowerCase() : k);
+    if (k === 'x' || k === 'X') held.delete('pass');
+    if (k === 'w' || k === 'W' || k === 'ArrowUp') held.delete('jump');
+    if (k === ' ') {
+      if (chargeHeld) latched.chargeReleased = true;
+      chargeHeld = false;
     }
-    if (e.code === 'KeyX' && !e.repeat) onAction('pass');
-    if (e.code === 'KeyR' && !e.repeat) onAction('restart');
-  }
-  function up(e) {
-    const field = KEYMAP[e.code];
-    if (field === 'shootHeld' && input.shootHeld) {
-      input.shootHeld = false;
-      onAction('shoot');
-    } else if (field) {
-      input[field] = false;
-    }
-  }
+  };
   window.addEventListener('keydown', down);
   window.addEventListener('keyup', up);
-  return () => {
-    window.removeEventListener('keydown', down);
-    window.removeEventListener('keyup', up);
-  };
-}
 
-// One-frame edge triggers, consumed by the loop and cleared each frame.
-export function consumeEdges(input) {
-  const edges = { passPressed: input.passPressed, shootReleased: input.shootReleased, restartPressed: input.restartPressed };
-  input.passPressed = false;
-  input.shootReleased = false;
-  input.restartPressed = false;
-  return edges;
+  return {
+    sample() {
+      const left = held.has('ArrowLeft') || held.has('a');
+      const right = held.has('ArrowRight') || held.has('d');
+      const aimUp = held.has('ArrowUp') || held.has('w');
+      const aimDown = held.has('ArrowDown') || held.has('s');
+      const input = {
+        move: (right ? 1 : 0) - (left ? 1 : 0),
+        jump: latched.jump,
+        sprint: held.has('Shift'),
+        pass: latched.pass,
+        chargeHeld,
+        chargeReleased: latched.chargeReleased,
+        shootTap: latched.shootTap,
+        aim: (aimUp ? 1 : 0) - (aimDown ? 1 : 0),
+        restart: latched.restart,
+      };
+      latched.pass = false;
+      latched.chargeReleased = false;
+      latched.shootTap = false;
+      latched.jump = false;
+      latched.restart = false;
+      return input;
+    },
+  };
 }
